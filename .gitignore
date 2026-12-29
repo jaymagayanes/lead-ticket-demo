@@ -1,0 +1,13 @@
+.env
+.env.*
+*.env
+secrets.*
+*credential*.json
+*.local.json
+real-data/
+exports/
+.DS_Store
+Thumbs.db
+.vscode/
+node_modules/
+*.log

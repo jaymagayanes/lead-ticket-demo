@@ -1,0 +1,143 @@
+{
+  "name": "Demo - Lead & Ticket Error Handler",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Error Handler Setup\n- Replace `YOUR_ALERT_EMAIL@example.com` and attach your **Gmail OAuth2** credential.\n- Attach your **Supabase API** credential to **Audit - Workflow Error**.\n- Publish this workflow.\n- Link it in **Demo - Lead and Ticket Workflow -> Settings -> Error workflow**.\n- Do **not** set this workflow's own Error workflow to itself (prevents alert loops).\n- The main workflow passes `NODE::<real node name>::MESSAGE::<error>` so the alert names the actual failed node instead of `Stop And Error`.",
+        "height": 240,
+        "width": 440,
+        "color": 3
+      },
+      "id": "44444444-4444-4444-8444-000000000001",
+      "name": "Error Handler Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -280
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "44444444-4444-4444-8444-000000000002",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "function redactSecrets(text) {\n  return String(text || '')\n    .replace(/sb_secret_[0-9A-Za-z_\\-]+/g, '[REDACTED_SECRET]')\n    .replace(/sbp_[0-9A-Za-z_\\-]+/g, '[REDACTED_TOKEN]')\n    .replace(/eyJ[0-9A-Za-z_\\-]+\\.[0-9A-Za-z_\\-]+\\.[0-9A-Za-z_\\-]+/g, '[REDACTED_JWT]')\n    .replace(/AIza[0-9A-Za-z_\\-]{20,}/g, '[REDACTED_API_KEY]')\n    .replace(/ya29\\.[0-9A-Za-z_\\-.]+/g, '[REDACTED_TOKEN]')\n    .replace(/Bearer\\s+[0-9A-Za-z._\\-]+/gi, 'Bearer [REDACTED]')\n    .replace(/(x-goog-api-key\\s*[:=]\\s*)\\S+/gi, '$1[REDACTED]')\n    .replace(/(apikey\\s*[:=]\\s*)\\S+/gi, '$1[REDACTED]');\n}\n\nconst payload = $input.first()?.json || {};\nconst execution = payload.execution || {};\nconst workflow = payload.workflow || {};\nconst rawMessage = String(execution.error?.message || 'Unknown error');\n\nlet failedNode = execution.lastNodeExecuted || 'Unknown node';\nlet errorMessage = rawMessage;\n\nconst match = rawMessage.match(/NODE::(.+?)::MESSAGE::([\\s\\S]*)/);\nif (match) {\n  failedNode = match[1].trim() || failedNode;\n  errorMessage = match[2].trim() || 'Unknown error';\n}\n\nconst cleanLine = (val, maxLen) => redactSecrets(val).replace(/[\\r\\n]+/g, ' ').trim().slice(0, maxLen);\n\nreturn [{\n  json: {\n    workflowName: cleanLine(workflow.name || 'Unknown workflow', 120),\n    workflowId: cleanLine(workflow.id || 'N/A', 80),\n    executionId: cleanLine(execution.id || 'N/A', 80),\n    executionUrl: cleanLine(execution.url || 'N/A', 300),\n    executionMode: cleanLine(execution.mode || 'unknown', 40),\n    failedNode: cleanLine(failedNode, 80),\n    lastNodeExecuted: cleanLine(execution.lastNodeExecuted || 'Unknown node', 80),\n    errorMessage: cleanLine(errorMessage, 500),\n    timestamp: new Date().toISOString()\n  }\n}];"
+      },
+      "id": "44444444-4444-4444-8444-000000000003",
+      "name": "Extract Real Failed Node",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "create",
+        "tableId": "audit_logs",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "event_type",
+              "fieldValue": "workflow_error"
+            },
+            {
+              "fieldId": "actor",
+              "fieldValue": "error_workflow"
+            },
+            {
+              "fieldId": "details",
+              "fieldValue": "={{ { workflow_name: $json.workflowName, failed_node: $json.failedNode, execution_id: $json.executionId, error_message: $json.errorMessage } }}"
+            }
+          ]
+        }
+      },
+      "id": "44444444-4444-4444-8444-000000000004",
+      "name": "Audit - Workflow Error",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        480,
+        40
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "supabaseApi": {
+          "id": "YOUR_SUPABASE_CREDENTIAL_ID",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "YOUR_ALERT_EMAIL@example.com",
+        "subject": "=n8n Error: {{ $('Extract Real Failed Node').first().json.workflowName }} failed at {{ $('Extract Real Failed Node').first().json.failedNode }}",
+        "emailType": "text",
+        "message": "=An n8n workflow failed.\n\nWorkflow: {{ $('Extract Real Failed Node').first().json.workflowName }} ({{ $('Extract Real Failed Node').first().json.workflowId }})\nFailed node: {{ $('Extract Real Failed Node').first().json.failedNode }}\nLast node executed: {{ $('Extract Real Failed Node').first().json.lastNodeExecuted }}\nError: {{ $('Extract Real Failed Node').first().json.errorMessage }}\nExecution ID: {{ $('Extract Real Failed Node').first().json.executionId }}\nMode: {{ $('Extract Real Failed Node').first().json.executionMode }}\nTime (UTC): {{ $('Extract Real Failed Node').first().json.timestamp }}\nExecution link: {{ $('Extract Real Failed Node').first().json.executionUrl }}\n\nNote: Customer messages are intentionally omitted from this alert.",
+        "options": {}
+      },
+      "id": "44444444-4444-4444-8444-000000000005",
+      "name": "Send Error Alert Email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        720,
+        40
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "YOUR_GMAIL_CREDENTIAL_ID",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          { "node": "Extract Real Failed Node", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "Extract Real Failed Node": {
+      "main": [
+        [
+          { "node": "Audit - Workflow Error", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "Audit - Workflow Error": {
+      "main": [
+        [
+          { "node": "Send Error Alert Email", "type": "main", "index": 0 }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "staticData": null,
+  "tags": []
+}
