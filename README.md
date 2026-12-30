@@ -2,9 +2,47 @@
 
 Sorts leads and support tickets, and waits for a person before any risky action.
 
-## Screenshots
+## Demo
 
-_Add: n8n canvas, Supabase tables, approval email, demo video._
+**1. A message comes in**
+
+PASTE 1: terminal showing 200
+
+**Duplicates are blocked**
+
+PASTE 2: terminal showing 409
+
+**Bad input is rejected**
+
+PASTE 3: terminal showing 400
+
+**2. Rules sort it and Supabase saves it**
+
+PASTE 4: inbox_items rows
+
+**3. Risky requests wait for a person**
+
+PASTE 5: Gmail approval email
+
+**4. The decision is saved**
+
+PASTE 6: the row after approval
+
+**5. Each change is logged**
+
+PASTE 7: audit_logs rows
+
+**6. The full workflow in n8n**
+
+PASTE 8: main workflow
+
+**7. A separate workflow reports errors**
+
+PASTE 9: error workflow
+
+**8. Unanswered approvals time out**
+
+PASTE 10: sweep workflow
 
 ## Flow
 
