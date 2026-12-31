@@ -6,43 +6,53 @@ Sorts leads and support tickets, and waits for a person before any risky action.
 
 **1. A message comes in**
 
-PASTE 1: terminal showing 200
+<img width="1102" height="152" alt="image" src="https://github.com/user-attachments/assets/fff8a63f-2b2e-4833-b893-7460cbd932eb" />
+
 
 **Duplicates are blocked**
 
-PASTE 2: terminal showing 409
+<img width="956" height="135" alt="image" src="https://github.com/user-attachments/assets/3f8d6485-175d-455a-ae40-c5118b394158" />
+
 
 **Bad input is rejected**
 
-PASTE 3: terminal showing 400
+<img width="1042" height="134" alt="image" src="https://github.com/user-attachments/assets/754fe540-f3d8-472b-875a-cea4c367c323" />
+
 
 **2. Rules sort it and Supabase saves it**
 
-PASTE 4: inbox_items rows
+<img width="606" height="350" alt="image" src="https://github.com/user-attachments/assets/cc76c772-b6bd-41ae-b928-d37f0e7530c6" />
+
 
 **3. Risky requests wait for a person**
 
-PASTE 5: Gmail approval email
+<img width="956" height="483" alt="image" src="https://github.com/user-attachments/assets/7ea5800a-81be-437b-b77e-6089955d63b3" />
+
 
 **4. The decision is saved**
 
-PASTE 6: the row after approval
+<img width="578" height="197" alt="image" src="https://github.com/user-attachments/assets/3c4dbbaa-5c36-4fe4-b23c-b27bb87c6a9b" />
+
 
 **5. Each change is logged**
 
-PASTE 7: audit_logs rows
+<img width="808" height="310" alt="image" src="https://github.com/user-attachments/assets/fbec58a0-6ff4-46ba-9a68-e73562286cd1" />
+
 
 **6. The full workflow in n8n**
 
-PASTE 8: main workflow
+<img width="1750" height="392" alt="image" src="https://github.com/user-attachments/assets/4001a0a5-2cab-446c-9484-8a7a6960c4a8" />
+
 
 **7. A separate workflow reports errors**
 
-PASTE 9: error workflow
+<img width="1119" height="227" alt="image" src="https://github.com/user-attachments/assets/00aceacf-edbb-419b-b90e-77e63722e031" />
+
 
 **8. Unanswered approvals time out**
 
-PASTE 10: sweep workflow
+<img width="756" height="196" alt="image" src="https://github.com/user-attachments/assets/b70e6ace-958e-426a-997f-230b96f0e0c6" />
+
 
 ## Flow
 
